@@ -1,0 +1,2 @@
+# вариант извлечения метаданных из тела принятого видеофала и представления их как json
+ffprobe -v quiet -print_format json -show_format -show_streams /mem/incoming/02410_101-end.ts

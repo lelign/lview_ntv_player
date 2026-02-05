@@ -1,0 +1,100 @@
+############# всязи с тем, что телепот использует sudo для reboot, пришлось добавить 
+wrapper (shell)
+общая идея: systemctl запускает wrapper, у которого есть права на sudo, а затем 
+wrapper запускает от своего имени скритпы python
+имя wrapper <wrapper_for_python.sh>
+содержимое
+#!/bin/bash
+rm -f /mem/start.log
+rm -f /mem/telebot.log
+if [[ -n $(pgrep -u root -l | grep python3) ]]; then
+	killall python3
+fi
+sleep 3
+sudo chmod -R 777 /mem
+/usr/bin/python3 /home/p14/player_workspace/rtr_sources/Python_for_player/Python_player_ftp.py "$@" &
+/usr/bin/python3 /home/p14/player_workspace/rtr_sources/Python_for_player/lview_telepot.py "$@" &
+
+################ где 
+/usr/bin/python3 <= запуск python3
+/home/p14/player_workspace/rtr_sources/Python_for_player/Python_player_ftp.py <= полный путь до скрипта
+
+
+############### параметры wrapper_for_python.sh
+ls -al wrapper_for_python.sh
+-rwx------ 1 root root 360 Jan 25 11:17 wrapper_for_python.sh
+
+sudo chown root:root /home/p14/wrapper_for_python.sh
+sudo chmod 700 /home/p14/wrapper_for_python.sh
+sudo chmod +x /home/p14/wrapper_for_python.sh
+
+################ добавляем в sudo
+sudo visudo #(add to the end)
+username ALL=(ALL) NOPASSWD: /home/p14/wrapper_for_python.sh
+
+
+############### создаем 
+sudo nano /etc/systemd/system/wrapper_player.service
+в нем:
+[Unit]
+Description=Wrapper for python_player)ftp.py with sudo
+# Ensure the script runs after basic networking is up, if needed
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/p14/wrapper_for_python.sh
+# Use 'RemainAfterExit=yes' if you want systemd to consider the service active after the script finishes
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target
+
+################ затем 
+systemctl enable wrapper_player.service
+sudo systemctl daemon-reload
+sudo systemctl status wrapper_for_python.sh
+○ python_player_ftp.service - Python_player_ftp script for lview application
+     Loaded: loaded (/etc/systemd/system/python_player_ftp.service; enabled; preset: enabled)
+     Active: inactive (dead)
+
+sudo systemctl start python_player_ftp.service
+
+sudo systemctl status wrapper_player.service
+###### answer
+● wrapper_player.service - Wrapper for python_player)ftp.py with sudo
+     Loaded: loaded (/etc/systemd/system/wrapper_player.service; enabled; preset: enabled)
+     Active: active (exited) since Sun 2026-01-25 15:56:07 MSK; 25min ago
+    Process: 1200 ExecStart=/home/p14/wrapper_for_python.sh (code=exited, status=0/SUCCESS)
+   Main PID: 1200 (code=exited, status=0/SUCCESS)
+      Tasks: 6 (limit: 9329)
+     Memory: 30.4M (peak: 31.3M)
+        CPU: 6.277s
+     CGroup: /system.slice/wrapper_player.service
+             ├─1827 /usr/bin/python3 /home/p14/player_workspace/rtr_sources/Python_for_player/Python_player_ftp.py
+             └─1828 /usr/bin/python3 /home/p14/player_workspace/rtr_sources/Python_for_player/lview_telepot.py
+
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:     return self.urlopen(
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:            ^^^^^^^^^^^^^
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:   File "/usr/lib/python3/dist-packages/urllib3/connectionpool.py", line 845, in url>
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:     retries = retries.increment(
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:               ^^^^^^^^^^^^^^^^^^
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:   File "/usr/lib/python3/dist-packages/urllib3/util/retry.py", line 517, in increme>
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:     raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]:     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1828]: urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='api.telegram.org', port>
+Jan 25 15:56:12 p14 wrapper_for_python.sh[1941]: TERM environment variable not set.
+
+● python_player_ftp.service - Python_player_ftp script for lview application
+     Loaded: loaded (/etc/systemd/system/python_player_ftp.service; enabled; preset: enabled)
+     Active: active (running) since Sat 2026-01-24 21:19:57 MSK; 6s ago
+   Main PID: 639615 (python3)
+      Tasks: 6 (limit: 9329)
+     Memory: 23.9M (peak: 24.4M)
+        CPU: 2
+        29ms
+     CGroup: /system.slice/python_player_ftp.service
+             ├─639615 /usr/bin/python3 /home/p14/player_workspace/rtr_sources/Python_for_player/Python_player_ftp.py
+             └─639622 /usr/bin/python3 lview_telepot.py
+
+################# проверка и отладка
+journalctl -u wrapper_player.service

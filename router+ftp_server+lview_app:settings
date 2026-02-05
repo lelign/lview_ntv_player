@@ -1,0 +1,45 @@
+# настройки сервера
+ACTIVE_PORT = 2935   порт авторизации
+PASSIVE_PORTS_1 = 60000 диапазон пассивных портов
+PASSIVE_PORTS_2 = 65000
+
+# в скрипте python
+authorizer.add_user("Camera", "9219660395", "/home/p14/player_workspace/rtr_sources/Python_for_player/video", perm="elradfmwMT")
+Camera <= ftp user
+9219660395 <= user password
+/home/p14/player_workspace/rtr_sources/Python_for_player/video  <= user directory
+
+authorizer.add_anonymous("/home/p14/player_workspace/rtr_sources/Python_for_player/nobody_directory")
+
+#handler.masquerade_address = LOCAL_IP <= may be needs masquerade, may be not ???
+# все таки пусть будет
+handler.masquerade_address = LOCAL_IP
+
+# настройки в приложении Lview на смартфоне
+IP	85.143.160.171
+PORT	2935
+QUALITY	3
+
+# доступ к web-странице роутера на Павлова 14
+http://85.143.160.171:280 
+admin/9219660395
+
+# настройки роутера для пассивных портов
+Description	60000-65000
+Input Provider
+Output	p14_ubuntu
+Protocol TCP
+Rule type	port range
+Open the ports 60000 - 65000
+
+# настройки роутера для порта авторизации (2935)
+Description	active 2935
+Input Provider
+Output	p14_ubuntu
+Protocol TCP
+Rule type	single port
+Open the port  2935
+Destination port 2935
+
+# для <p14_ubuntu> закреплен адрес в локальной сети
+192.168.0.135
