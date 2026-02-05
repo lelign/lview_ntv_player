@@ -16,7 +16,7 @@ import requests
 bot_link = 'https://t.me/trt_temp_player_bot'
 group_id = -5085276946
 bot_name ='<в боте>'
-bot_token = '8536464536:AAHvHPeBNM-x_jfNX19mWBrKNxvhHm_JesA'
+bot_token = ''
 group_id = -5085276946 # Remember the negative sign for groups
 
 def telegram_bot_sendtext(bot_message):
